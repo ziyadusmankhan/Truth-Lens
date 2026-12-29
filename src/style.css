@@ -1069,9 +1069,13 @@ button.upload {
 @keyframes trace{0%,8%{stroke-dashoffset:180;opacity:.34}34%,55%{stroke-dashoffset:0;opacity:1}72%,100%{stroke-dashoffset:180;opacity:.34}}}
 
 @media(prefers-reduced-motion:reduce){
-  .orbit{animation:calmPulse 4s ease-in-out infinite alternate}
-  .intro .signal-art path{animation:calmPulse 4.5s ease-in-out infinite alternate;filter:drop-shadow(0 0 5px #22d3ee66)}
-  .verify .panel::before{animation:calmPulse 6s ease-in-out infinite alternate;transform:none;background-position:center}
-  .verify .panel::after{animation:calmPulse 3.8s ease-in-out infinite alternate;transform:none}
+  .orbit{animation:calmOrbit 3.2s ease-in-out infinite}
+  .intro .signal-art path{stroke-dasharray:180;stroke-dashoffset:180;animation:calmTrace 3.4s ease-in-out infinite;filter:drop-shadow(0 0 7px #22d3eeaa)}
+  .verify .panel::before{animation:calmCharge 7s linear infinite,calmVoltage 3.8s ease-in-out infinite alternate}
+  .verify .panel::after{animation:calmArc 3.4s ease-in-out infinite}
 }
-@keyframes calmPulse{from{opacity:.42}to{opacity:.88}}
+@keyframes calmOrbit{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes calmTrace{0%,10%{stroke-dashoffset:180;opacity:.45}48%,60%{stroke-dashoffset:0;opacity:1}88%,100%{stroke-dashoffset:180;opacity:.45}}
+@keyframes calmCharge{to{background-position:32px 18px}}
+@keyframes calmVoltage{from{opacity:.28}to{opacity:.76}}
+@keyframes calmArc{0%,100%{transform:translate(0,0);opacity:.2}50%{transform:translate(-8px,5px);opacity:1}}
