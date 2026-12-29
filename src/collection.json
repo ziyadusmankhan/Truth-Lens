@@ -1,0 +1,33 @@
+{
+  "retrieved": "2026-12-29T09:32:00Z",
+  "items": [
+    {
+      "title": "Earth facts",
+      "publisher": "NASA Science",
+      "url": "https://science.nasa.gov/earth/facts/",
+      "text": "Earth is the only planet in our solar system with only one moon.",
+      "date": null
+    },
+    {
+      "title": "Mars facts",
+      "publisher": "NASA Science",
+      "url": "https://science.nasa.gov/mars/facts/",
+      "text": "Mars — the fourth planet from the Sun — is a dusty, cold, desert world with a very thin atmosphere.",
+      "date": null
+    },
+    {
+      "title": "About the planets",
+      "publisher": "NASA Science",
+      "url": "https://science.nasa.gov/solar-system/planets/",
+      "text": "Our solar system has eight planets: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, and Neptune.",
+      "date": null
+    },
+    {
+      "title": "Moon facts",
+      "publisher": "NASA Science",
+      "url": "https://science.nasa.gov/moon/facts/",
+      "text": "The Moon is Earth's only natural satellite.",
+      "date": null
+    }
+  ]
+}

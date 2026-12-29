@@ -1,0 +1,380 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify — TruthLens AI</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'supported': '#10B981',
+        'on-supported': '#052E16',
+        'supported-container': '#064E3B',
+        'on-supported-container': '#A7F3D0',
+        'contradicted': '#FB7185',
+        'on-contradicted': '#4C0519',
+        'contradicted-container': '#4C0519',
+        'on-contradicted-container': '#FECDD3',
+        'misleading': '#F59E0B',
+        'on-misleading': '#451A03',
+        'misleading-container': '#451A03',
+        'on-misleading-container': '#FDE68A',
+        'insufficient': '#94A3B8',
+        'on-insufficient': '#0F172A',
+        'insufficient-container': '#1E293B',
+        'on-insufficient-container': '#E2E8F0',
+        'light-surface': '#F8FAFC',
+        'light-on-surface': '#0F172A',
+        'light-surface-container': '#FFFFFF',
+        'light-on-surface-container': '#0F172A',
+        'light-surface-container-high': '#F1F5F9',
+        'light-on-surface-variant': '#475569',
+        'light-outline': '#CBD5E1',
+        'light-outline-variant': '#E2E8F0',
+        'light-primary': '#0E7490',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#ECFEFF',
+        'light-on-primary-container': '#155E75',
+        'dark-surface': '#080D18',
+        'dark-on-surface': '#F8FAFC',
+        'dark-surface-container': '#111827',
+        'dark-on-surface-container': '#F8FAFC',
+        'dark-surface-container-high': '#192234',
+        'dark-on-surface-variant': '#AEBED0',
+        'dark-outline': '#293649',
+        'dark-outline-variant': '#1E293B',
+        'dark-primary': '#22D3EE',
+        'dark-on-primary': '#080D18',
+        'dark-primary-container': '#0E3A4A',
+        'dark-on-primary-container': '#A5F3FC',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Geist"', 'sans-serif'],
+        'label': ['"Geist"', 'sans-serif'],
+        'urdu': ['"Noto Sans Arabic"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-sm': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-sm-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-lg-mobile': ['22px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-md': ['22px', { lineHeight: '28px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+        'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-sm': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'urdu-lg': ['20px', { lineHeight: '34px', fontWeight: '600' }],
+        'urdu-md': ['16px', { lineHeight: '28px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'passage-focus': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'passage-focus': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'passage-focus': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;600&amp;display=swap" rel="stylesheet">
+  <style>[hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Slim Header -->
+    <header class="border-b border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface">
+      <div class="max-w-[1120px] mx-auto px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <!-- Brand Mark & Wordmark -->
+        <a href="#verify" class="flex items-center gap-gutter-sm rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+          <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" class="shrink-0">
+            <circle cx="12.5" cy="12.5" r="8.5" class="stroke-light-primary dark:stroke-dark-primary" stroke-width="1.75"></circle>
+            <line x1="8.5" y1="10.5" x2="16.5" y2="10.5" class="stroke-light-on-surface dark:stroke-dark-on-surface" stroke-width="1.75" stroke-linecap="round"></line>
+            <line x1="8.5" y1="14.5" x2="14.5" y2="14.5" class="stroke-light-on-surface-variant dark:stroke-dark-on-surface-variant" stroke-width="1.75" stroke-linecap="round"></line>
+            <line x1="18.8" y1="18.8" x2="24" y2="24" class="stroke-light-primary dark:stroke-dark-primary" stroke-width="2" stroke-linecap="round"></line>
+          </svg>
+          <div class="flex flex-col">
+            <div class="flex items-baseline gap-gutter-xs">
+              <span data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface dark:text-dark-on-surface tracking-tight">TruthLens</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary">AI</span>
+            </div>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Verify before you believe</span>
+          </div>
+        </a>
+
+        <!-- Primary Nav -->
+        <nav aria-label="Primary" class="flex flex-wrap items-center gap-gutter-sm">
+          <a href="#verify" aria-current="page" class="min-h-[44px] inline-flex items-center px-gutter-md py-gutter-sm rounded bg-light-surface-container dark:bg-dark-surface-container border border-light-outline dark:border-dark-outline text-light-primary dark:text-dark-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Verify</span>
+          </a>
+          <a href="#saved-checks" class="min-h-[44px] inline-flex items-center px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">Saved checks</span>
+          </a>
+          <a href="#how-it-works" class="min-h-[44px] inline-flex items-center px-gutter-md py-gutter-sm rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">How it works</span>
+          </a>
+        </nav>
+
+        <!-- Language & Theme Controls -->
+        <div class="flex items-center gap-gutter-sm">
+          <button type="button" id="lang-toggle" aria-label="Switch language to Urdu" class="min-h-[44px] inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+            <span data-design-text-token="label-md" class="font-label text-label-md">EN / اردو</span>
+          </button>
+          <button type="button" id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Toggle light or dark theme" class="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-gutter-sm rounded border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Centered 800px Work Area -->
+    <main class="flex-1 w-full max-w-[1120px] mx-auto px-gutter-lg py-gutter-xl">
+      <div class="max-w-[800px] mx-auto flex flex-col gap-gutter-lg">
+
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface text-balance">What would you like to check?</h1>
+        </div>
+
+        <!-- Primary Verification Card -->
+        <section aria-label="Claim verification input" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-md border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container p-gutter-lg flex flex-col gap-gutter-lg">
+          <!-- Input Mode Tabs: Text, Link, Screenshot -->
+          <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+            <div role="tablist" aria-label="Input mode" class="flex items-center gap-gutter-xs border-b border-light-outline dark:border-dark-outline">
+              <button role="tab" id="tab-text" aria-selected="true" aria-controls="panel-text" tabindex="0" class="min-h-[44px] inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm border-b-2 border-light-primary dark:border-dark-primary text-light-primary dark:text-dark-primary font-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="17" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="17" y1="18" x2="3" y2="18"></line></svg>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Text</span>
+              </button>
+              <button role="tab" id="tab-link" aria-selected="false" aria-controls="panel-link" tabindex="-1" class="min-h-[44px] inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Link</span>
+              </button>
+              <button role="tab" id="tab-screenshot" aria-selected="false" aria-controls="panel-screenshot" tabindex="-1" class="min-h-[44px] inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm border-b-2 border-transparent text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                <span data-design-text-token="label-lg" class="font-label text-label-lg">Screenshot</span>
+              </button>
+            </div>
+
+            <!-- Panel: Text -->
+            <div role="tabpanel" id="panel-text" aria-labelledby="tab-text" tabindex="0" class="pt-gutter-md flex flex-col gap-gutter-sm">
+              <label for="claim-textarea" class="sr-only">Claim text</label>
+              <textarea id="claim-textarea" rows="5" maxlength="2000" placeholder="Paste a headline, a claim or a forwarded message…" class="w-full rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-gutter-md text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary focus:outline-none resize-y"></textarea>
+              <div class="flex items-center justify-between gap-gutter-md">
+                <span id="char-counter" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">0 / 2,000</span>
+                <button type="button" id="clear-text-btn" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="min-h-[44px] px-gutter-md py-gutter-xs rounded text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high font-label focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+                  <span data-design-text-token="label-md" class="font-label text-label-md">Clear</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Panel: Link -->
+            <div role="tabpanel" id="panel-link" aria-labelledby="tab-link" tabindex="0" hidden class="pt-gutter-md flex flex-col gap-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Source URL</span>
+                <input type="url" inputmode="url" placeholder="https://..." class="min-h-[44px] w-full rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary focus:outline-none">
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Claim in this link</span>
+                <input type="text" placeholder="Summarize the specific claim to check…" class="min-h-[44px] w-full rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus:ring-1 focus:ring-light-primary dark:focus:ring-dark-primary focus:outline-none">
+              </label>
+            </div>
+
+            <!-- Panel: Screenshot -->
+            <div role="tabpanel" id="panel-screenshot" aria-labelledby="tab-screenshot" tabindex="0" hidden class="pt-gutter-md flex flex-col gap-gutter-md">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <div class="rounded border border-dashed border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-gutter-md flex flex-col justify-between gap-gutter-sm">
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Crop preview</span>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Local only</span>
+                  </div>
+                  <div class="rounded-sm border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container p-gutter-md text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Drop a screenshot or select an image to crop out names and phone numbers before text extraction.
+                  </div>
+                </div>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Editable extracted text</span>
+                  <textarea rows="4" placeholder="Extracted text appears here for review…" class="w-full rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:border-light-primary dark:focus:border-dark-primary focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus:outline-none"></textarea>
+                </label>
+              </div>
+              <label class="flex items-center gap-gutter-sm min-h-[44px] cursor-pointer">
+                <input type="checkbox" class="rounded-sm border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface text-light-primary dark:text-dark-primary focus:ring-light-primary dark:focus:ring-dark-primary">
+                <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface dark:text-dark-on-surface">I have reviewed the extracted text and removed personal details before sending.</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Mode Selector: Quick scan vs Web check -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md" role="radiogroup" aria-label="Verification method">
+            <button type="button" id="mode-quick-scan" role="radio" aria-checked="false" class="min-h-[44px] text-left rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-gutter-md flex items-start gap-gutter-sm hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Quick scan</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Look for warning signs</span>
+              </div>
+            </button>
+
+            <button type="button" id="mode-web-check" role="radio" aria-checked="true" class="min-h-[44px] text-left rounded border border-light-primary dark:border-dark-primary bg-light-primary-container dark:bg-dark-primary-container p-gutter-md flex items-start gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 text-light-primary dark:text-dark-primary" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+              <div class="flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Web check</span>
+                <span data-design-text-token="body-sm" class="text-body-sm text-light-on-primary-container dark:text-dark-on-primary-container">Compare with online sources</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Primary Action & Quiet Privacy Reminder -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md pt-gutter-xs">
+            <p data-design-text-token="body-sm" class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+              Remove personal details such as phone numbers or CNIC before checking.
+            </p>
+            <button type="button" id="submit-check-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="min-h-[44px] shrink-0 inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+              <span id="submit-btn-label" data-design-text-token="label-lg">Check the web</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Separated Fictional Demo Examples -->
+        <section aria-label="Fictional demo examples" class="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface dark:text-dark-on-surface">Try a fictional example</h2>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Demo · Fictional evidence</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <a href="#demo-closure" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="min-h-[44px] rounded border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">College closure</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-light-primary dark:text-dark-primary" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            </a>
+
+            <a href="#demo-scholarship" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="min-h-[44px] rounded border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Scholarship message</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-light-primary dark:text-dark-primary" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            </a>
+
+            <a href="#demo-headline" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="min-h-[44px] rounded border border-light-outline dark:border-dark-outline bg-light-surface-container dark:bg-dark-surface-container p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary dark:hover:border-dark-primary hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface dark:text-dark-on-surface">Misleading headline</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-light-primary dark:text-dark-primary" aria-hidden="true"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+            </a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Restrained Expo Footer -->
+    <footer class="border-t border-light-outline-variant dark:border-dark-outline-variant">
+      <div class="max-w-[1120px] mx-auto px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+        <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Hadaf College Timergara · CS Expo · 2 Jan 2027</span>
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    (function () {
+      const textarea = document.getElementById('claim-textarea');
+      const counter = document.getElementById('char-counter');
+      const clearBtn = document.getElementById('clear-text-btn');
+      const tabs = document.querySelectorAll('[role="tab"]');
+      const panels = document.querySelectorAll('[role="tabpanel"]');
+      const quickBtn = document.getElementById('mode-quick-scan');
+      const webBtn = document.getElementById('mode-web-check');
+      const submitLabel = document.getElementById('submit-btn-label');
+      const themeBtn = document.getElementById('theme-toggle');
+
+      if (textarea && counter) {
+        textarea.addEventListener('input', () => {
+          counter.textContent = `${textarea.value.length.toLocaleString()} / 2,000`;
+        });
+      }
+      if (clearBtn && textarea && counter) {
+        clearBtn.addEventListener('click', () => {
+          textarea.value = '';
+          counter.textContent = '0 / 2,000';
+          textarea.focus();
+        });
+      }
+
+      tabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          tabs.forEach((t) => {
+            t.setAttribute('aria-selected', 'false');
+            t.setAttribute('tabindex', '-1');
+            t.classList.remove('border-light-primary', 'dark:border-dark-primary', 'text-light-primary', 'dark:text-dark-primary');
+            t.classList.add('border-transparent', 'text-light-on-surface-variant', 'dark:text-dark-on-surface-variant');
+          });
+          panels.forEach((p) => p.setAttribute('hidden', ''));
+          tab.setAttribute('aria-selected', 'true');
+          tab.setAttribute('tabindex', '0');
+          tab.classList.add('border-light-primary', 'dark:border-dark-primary', 'text-light-primary', 'dark:text-dark-primary');
+          tab.classList.remove('border-transparent', 'text-light-on-surface-variant', 'dark:text-dark-on-surface-variant');
+          const target = document.getElementById(tab.getAttribute('aria-controls'));
+          if (target) target.removeAttribute('hidden');
+        });
+      });
+
+      function setMode(mode) {
+        if (mode === 'quick') {
+          quickBtn.setAttribute('aria-checked', 'true');
+          quickBtn.className = 'min-h-[44px] text-left rounded border border-light-primary dark:border-dark-primary bg-light-primary-container dark:bg-dark-primary-container p-gutter-md flex items-start gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
+          webBtn.setAttribute('aria-checked', 'false');
+          webBtn.className = 'min-h-[44px] text-left rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-gutter-md flex items-start gap-gutter-sm hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
+          submitLabel.textContent = 'Run quick scan';
+        } else {
+          webBtn.setAttribute('aria-checked', 'true');
+          webBtn.className = 'min-h-[44px] text-left rounded border border-light-primary dark:border-dark-primary bg-light-primary-container dark:bg-dark-primary-container p-gutter-md flex items-start gap-gutter-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
+          quickBtn.setAttribute('aria-checked', 'false');
+          quickBtn.className = 'min-h-[44px] text-left rounded border border-light-outline dark:border-dark-outline bg-light-surface dark:bg-dark-surface p-gutter-md flex items-start gap-gutter-sm hover:bg-light-surface-container-high dark:hover:bg-dark-surface-container-high focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-light-primary dark:focus-visible:outline-dark-primary';
+          submitLabel.textContent = 'Check the web';
+        }
+      }
+
+      if (quickBtn && webBtn) {
+        quickBtn.addEventListener('click', () => setMode('quick'));
+        webBtn.addEventListener('click', () => setMode('web'));
+      }
+
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          document.documentElement.classList.toggle('dark');
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>
