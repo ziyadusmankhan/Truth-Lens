@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { Sun, Moon, RotateCcw, Trash2 } from "lucide-react";
+import { Sun, Moon, RotateCcw, Trash2, ShieldCheck, Search, Globe2, ScanLine, Zap, Fingerprint } from "lucide-react";
 import { type Report, type T } from "./core";
 import { Editor, type Caps } from "./editor";
 import { Reader, modeName, stamp } from "./reader";
@@ -77,9 +77,13 @@ function App() {
     bump((v) => v + 1);
     open(0);
   }
-  const title = t("Verify before you believe", "یقین سے پہلے تصدیق کریں");
+  const title = t("Verify before you believe", "???? ?? ???? ????? ????");
   return (
     <>
+      <div className="ambient-rails" aria-hidden="true">
+        <div className="ambient-rail ambient-left"><ShieldCheck /><Search /><Zap /></div>
+        <div className="ambient-rail ambient-right"><Globe2 /><ScanLine /><Fingerprint /></div>
+      </div>
       <header>
         <div className="wide top">
           <div className="brand" dir="ltr">
@@ -106,9 +110,9 @@ function App() {
           </div>
           <nav>
             {[
-              t("Verify", "جانچ"),
-              t("Saved checks", "محفوظ جانچ"),
-              t("How it works", "طریقہ کار"),
+              t("Verify", "????"),
+              t("Saved checks", "????? ????"),
+              t("How it works", "????? ???"),
             ].map((label, i) => (
               <button
                 aria-current={i === view ? "page" : undefined}
@@ -125,12 +129,12 @@ function App() {
             <button
               dir="ltr"
               onClick={() => setUr(!ur)}
-              aria-label={t("Switch to Urdu", "انگریزی میں دیکھیں")}
+              aria-label={t("Switch to Urdu", "??????? ??? ??????")}
             >
-              EN / اردو
+              EN / ????
             </button>
             <button
-              aria-label={t("Toggle theme", "رنگ بدلیں")}
+              aria-label={t("Toggle theme", "??? ?????")}
               onClick={() => theme(!light)}
             >
               {light ? <Moon /> : <Sun />}
@@ -141,8 +145,8 @@ function App() {
       {offline && (
         <div className="narrow offline" role="status">
           {t(
-            "Offline · No uploads or searches",
-            "آف لائن · تلاش اور اپ لوڈ بند ہیں",
+            "Offline � No uploads or searches",
+            "?? ???? � ???? ??? ?? ??? ??? ???",
           )}
         </div>
       )}
@@ -157,19 +161,19 @@ function App() {
       )}
       {view === 1 && (
         <main className="narrow">
-          <h1>{t("Saved checks", "محفوظ جانچ")}</h1>
+          <h1>{t("Saved checks", "????? ????")}</h1>
           <div className="panel stack">
             {expo
               ? t(
-                  "Saving is off in expo mode to protect visitors’ privacy.",
-                  "زائرین کی رازداری کے لیے نمائش میں ریکارڈ محفوظ نہیں ہوتا۔",
+                  "Saving is off in expo mode to protect visitors' privacy.",
+                  "?????? ?? ??????? ?? ??? ????? ??? ?????? ????? ???? ?????",
                 )
               : failed
-                ? t("Device storage is unavailable.", "ذخیرہ دستیاب نہیں۔")
+                ? t("Device storage is unavailable.", "????? ?????? ?????")
                 : !saved?.length
                   ? t(
                       "No checks saved on this device.",
-                      "اس آلے پر کوئی جانچ محفوظ نہیں۔",
+                      "?? ??? ?? ???? ???? ????? ?????",
                     )
                   : saved.map((r) => (
                       <div className="flex gap-2" key={r.time}>
@@ -178,12 +182,12 @@ function App() {
                           onClick={() => open(3, r)}
                         >
                           <small>
-                            {modeName(r, t)} · {stamp(r.time, t)}
+                            {modeName(r, t)} � {stamp(r.time, t)}
                           </small>
                           <span dir="auto">{r.claim}</span>
                         </button>
                         <button
-                          aria-label={t("Delete", "حذف کریں")}
+                          aria-label={t("Delete", "??? ????")}
                           onClick={() =>
                             history("delete", r)
                               .then(rows)
@@ -194,36 +198,36 @@ function App() {
                         </button>
                       </div>
                     ))}
-            <button onClick={reset}>{t("New check", "نئی جانچ")}</button>
+            <button onClick={reset}>{t("New check", "??? ????")}</button>
           </div>
         </main>
       )}
       {view === 2 && (
         <main className="narrow">
-          <h1>{t("How it works", "طریقہ کار")}</h1>
+          <h1>{t("How it works", "????? ???")}</h1>
           <section className="panel guide stack">
-            <h2>{t("Check a claim", "خبر کی جانچ")}</h2>
+            <h2>{t("Check a claim", "??? ?? ????")}</h2>
             <p>
               {t(
                 "Enter a single factual question. Review the redacted text and confirm to use paid OpenAI web search. A cited summary can help you read the sources. A finding requires publisher passages.",
-                "سوال لکھیں اور تلاش کی اجازت دینے سے پہلے متن چیک کریں۔ نتیجہ شائع شدہ مواد سے اخذ ہوتا ہے۔",
+                "???? ????? ??? ???? ?? ????? ???? ?? ???? ??? ??? ????? ????? ???? ??? ???? ?? ??? ???? ???",
               )}
             </p>
-            <h2>{t("Check an image", "تصویر کی جانچ")}</h2>
+            <h2>{t("Check an image", "????? ?? ????")}</h2>
             <p>
               {t(
                 "Selecting a file creates a local preview. Only the paid send button shares that preview with OpenAI. Editing and compression can look like AI generation. Check the original file and publisher before drawing conclusions.",
-                "پہلے تصویر کا پیش منظر دکھایا جاتا ہے۔ اجازت کے بعد ہی تصویر بھیجی جاتی ہے۔ اصل فائل اور ناشر چیک کریں۔",
+                "???? ????? ?? ??? ???? ?????? ???? ??? ????? ?? ??? ?? ????? ????? ???? ??? ??? ???? ??? ???? ??? ?????",
               )}
             </p>
             <p>
               {t(
                 "Live checks are never saved in your history.",
-                "آن لائن جانچ محفوظ نہیں ہوتی۔",
+                "?? ???? ???? ????? ???? ?????",
               )}
             </p>
             <button className="primary" onClick={reset}>
-              {t("New check", "نئی جانچ")}
+              {t("New check", "??? ????")}
             </button>
           </section>
         </main>
@@ -232,7 +236,7 @@ function App() {
       <footer>
         <div className="wide">
           {import.meta.env.VITE_FOOTER !== "off" && (
-            <span>Hadaf College Timergara · CS Expo · 2 Jan 2027</span>
+            <span>Hadaf College Timergara � CS Expo � 2 Jan 2027</span>
           )}
           <button
             onClick={() => {
@@ -242,7 +246,7 @@ function App() {
             }}
           >
             <RotateCcw />
-            {t("Reset for next visitor", "اگلے مہمان کے لیے صاف کریں")}
+            {t("Reset for next visitor", "???? ????? ?? ??? ??? ????")}
           </button>
         </div>
       </footer>
@@ -258,3 +262,4 @@ if (
   navigator.serviceWorker
     .register("/sw.js")
     .catch(() => console.warn("Offline cache unavailable"));
+
