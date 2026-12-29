@@ -1,10 +1,9 @@
 import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { Sun, Moon, RotateCcw, Trash2, ShieldCheck, Search, Globe2, ScanLine, Zap, Fingerprint } from "lucide-react";
+import { Sun, Moon, RotateCcw, ShieldCheck, Search, Globe2, ScanLine, Zap, Fingerprint } from "lucide-react";
 import { type Report, type T } from "./core";
 import { Editor, type Caps } from "./editor";
-import { Reader, modeName, stamp } from "./reader";
-import { history } from "./history";
+import { Reader } from "./reader";
 
 import "./style.css";
 const expo = import.meta.env.VITE_EXPO !== "off";
@@ -14,11 +13,9 @@ function App() {
     [light, theme] = useState(false),
     [view, go] = useState(0),
     [report, display] = useState<Report>(),
-    [saved, rows] = useState<Report[]>(),
     [offline, setOffline] = useState(!navigator.onLine),
     [caps, status] = useState<Caps>(disabled),
-    [version, bump] = useState(0),
-    [failed, problem] = useState(false);
+    [version, bump] = useState(0);
   const t: T = (a, b) => (ur ? b : a);
   useEffect(() => {
     document.documentElement.dir = ur ? "rtl" : "ltr";
@@ -59,12 +56,6 @@ function App() {
     display(r);
     go(i);
     window.scrollTo(0, 0);
-    rows(undefined);
-    problem(false);
-    if (i === 1 && !expo)
-      history("list")
-        .then(rows)
-        .catch(() => problem(true));
     requestAnimationFrame(() => {
       const title = document.querySelector("main h1") as HTMLElement | null;
       if (title) {
@@ -111,7 +102,6 @@ function App() {
           <nav>
             {[
               t("Verify", "????"),
-              t("Saved checks", "????? ????"),
               t("How it works", "????? ???"),
             ].map((label, i) => (
               <button
@@ -156,53 +146,10 @@ function App() {
           t={t}
           caps={caps}
           offline={offline}
-          show={(r) => open(3, r)}
+          show={(r) => open(2, r)}
         />
       )}
       {view === 1 && (
-        <main className="narrow">
-          <h1>{t("Saved checks", "????? ????")}</h1>
-          <div className="panel stack">
-            {expo
-              ? t(
-                  "Saving is off in expo mode to protect visitors' privacy.",
-                  "?????? ?? ??????? ?? ??? ????? ??? ?????? ????? ???? ?????",
-                )
-              : failed
-                ? t("Device storage is unavailable.", "????? ?????? ?????")
-                : !saved?.length
-                  ? t(
-                      "No checks saved on this device.",
-                      "?? ??? ?? ???? ???? ????? ?????",
-                    )
-                  : saved.map((r) => (
-                      <div className="flex gap-2" key={r.time}>
-                        <button
-                          className="grow flex-col items-start! py-3"
-                          onClick={() => open(3, r)}
-                        >
-                          <small>
-                            {modeName(r, t)} � {stamp(r.time, t)}
-                          </small>
-                          <span dir="auto">{r.claim}</span>
-                        </button>
-                        <button
-                          aria-label={t("Delete", "??? ????")}
-                          onClick={() =>
-                            history("delete", r)
-                              .then(rows)
-                              .catch(() => problem(true))
-                          }
-                        >
-                          <Trash2 />
-                        </button>
-                      </div>
-                    ))}
-            <button onClick={reset}>{t("New check", "??? ????")}</button>
-          </div>
-        </main>
-      )}
-      {view === 2 && (
         <main className="narrow">
           <h1>{t("How it works", "????? ???")}</h1>
           <section className="panel guide stack">
@@ -222,7 +169,7 @@ function App() {
             </p>
             <p>
               {t(
-                "Live checks are never saved in your history.",
+                "Checks are not saved on this device.",
                 "?? ???? ???? ????? ???? ?????",
               )}
             </p>
