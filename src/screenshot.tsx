@@ -17,6 +17,7 @@ export function ImageVerification({
     [loading, load] = useState(false);
   const [result, setResult] = useState<{
     impression: "synthetic" | "photographic" | "uncertain";
+    aiEstimate:number;
     explanation: string;
   }>();
   const input = useRef<HTMLInputElement>(null),
@@ -113,7 +114,7 @@ export function ImageVerification({
       if (
         !res.ok ||
         !Object.hasOwn(labels, data.impression) ||
-        typeof data.explanation !== "string"
+        typeof data.explanation !== "string"||!Number.isInteger(data.aiEstimate)||data.aiEstimate<0||data.aiEstimate>100
       )
         throw Error(data.error || "invalid");
       if (!ctrl.signal.aborted) setResult(data);
@@ -158,6 +159,9 @@ export function ImageVerification({
           </div>
           {result ? (
             <div ref={answer} className="reason flow" role="status">
+ <div className="estimate-head"><strong>{t("Visual estimate","ظاہری اندازہ")}</strong><span>{t("Not a verified probability","تصدیق شدہ امکان نہیں")}</span></div>
+ <div className="estimate-track" role="img" aria-label={t("Estimated AI-like visual cues","اے آئی جیسی علامات کا اندازہ")}><div style={{width:result.aiEstimate+"%"}}/></div>
+ <div className="estimate-labels"><span>{t("AI-like cues","اے آئی جیسی علامات")} <b>{result.aiEstimate}%</b></span><span>{t("Photo-like cues","تصویر جیسی علامات")} <b>{100-result.aiEstimate}%</b></span></div>
               <h2>{labels[result.impression]}</h2>
               <p dir="auto">{result.explanation}</p>
             </div>

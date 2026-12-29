@@ -1658,6 +1658,7 @@ it("uses one server-side vision request per consent and rejects unexpected label
   const e = paidEnv({ AI_CAP: "2" });
   const expected = {
     impression: "uncertain",
+    aiEstimate:50,
     explanation: "Compression obscures the edges.",
   };
   const f = vi

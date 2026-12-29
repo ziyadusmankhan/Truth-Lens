@@ -1050,3 +1050,20 @@ button.upload {
     top: 99%;
   }
 }
+
+.estimate-head,.estimate-labels{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.estimate-head strong{color:var(--ink)}
+.estimate-head span,.estimate-labels span{font-size:12px;color:var(--soft)}
+.estimate-track{height:10px;border-radius:99px;overflow:hidden;background:linear-gradient(90deg,#22d3ee55,#22d3ee55 50%,#a78bfa55 50%,#a78bfa55)}
+.estimate-track>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,#22d3ee,#67e8f9);box-shadow:0 0 14px #22d3ee99;transition:width .8s cubic-bezier(.16,1,.3,1)}
+.estimate-labels b{color:var(--ink);font-variant-numeric:tabular-nums}
+.verify .panel{position:relative;isolation:isolate;overflow:hidden}
+.verify .panel>*{position:relative;z-index:1}
+.verify .panel::before{content:"";position:absolute;z-index:0;inset:-35%;pointer-events:none;opacity:.6;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='440' height='260' viewBox='0 0 440 260'%3E%3Cpath d='M-20 154H82l18-16 16 32 23-69 18 91 22-40h77l22-20 13 35 20-75 19 95 18-33H470' fill='none' stroke='%2322d3ee' stroke-width='1.5' stroke-dasharray='3 11'/%3E%3Cpath d='M-15 40h93l12 8 13-22 17 43 18-29h100l12 13 13-31 16 50 15-25h145' fill='none' stroke='%237cddff' stroke-width='1' stroke-dasharray='2 20' opacity='.7'/%3E%3C/svg%3E");background-size:440px 260px;mask-image:radial-gradient(ellipse,black 10%,transparent 74%);animation:charge 13s linear infinite,voltage 4s ease-in-out infinite alternate}
+.verify .panel::after{content:"";position:absolute;z-index:0;top:14%;right:8%;width:5px;height:5px;border-radius:50%;pointer-events:none;background:var(--cyan);box-shadow:0 0 8px 2px var(--cyan),-270px 90px 1px var(--cyan),-300px 210px 5px var(--pale);animation:arc 3.6s ease-in-out infinite}
+.signal-art{filter:drop-shadow(0 0 5px #22d3ee66)}
+.intro .signal-art path{stroke-dasharray:180;stroke-dashoffset:180;animation:trace 1.15s ease-out .12s forwards;filter:drop-shadow(0 0 5px #22d3ee)}
+@keyframes charge{from{background-position:0 0}to{background-position:440px 260px}}
+@keyframes voltage{from{opacity:.32;transform:translate3d(-1.5%,1%,0) rotate(-1deg)}to{opacity:.8;transform:translate3d(1.5%,-1%,0) rotate(1deg)}}
+@keyframes arc{0%,100%{transform:translate(0,0);opacity:.24}35%{transform:translate(-20vw,13vh);opacity:.86}38%{opacity:.12}41%{opacity:.92}75%{transform:translate(-39vw,23vh);opacity:.36}}
+@keyframes trace{to{stroke-dashoffset:0}}
