@@ -1,0 +1,25 @@
+node_modules/
+dist/
+.env*
+!.env.example
+.dev.vars*
+!.dev.vars.example
+.wrangler/
+test-results/
+playwright-report/
+.tmp/
+*.log
+
+# Private credentials and machine-specific output
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+credentials.json
+secrets.json
+.npmrc
+*.sqlite
+*.db
+screenshots/
+public/ocr/
