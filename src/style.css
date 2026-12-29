@@ -1067,3 +1067,11 @@ button.upload {
 @keyframes voltage{from{opacity:.32;transform:translate3d(-1.5%,1%,0) rotate(-1deg)}to{opacity:.8;transform:translate3d(1.5%,-1%,0) rotate(1deg)}}
 @keyframes arc{0%,100%{transform:translate(0,0);opacity:.24}35%{transform:translate(-20vw,13vh);opacity:.86}38%{opacity:.12}41%{opacity:.92}75%{transform:translate(-39vw,23vh);opacity:.36}}
 @keyframes trace{0%,8%{stroke-dashoffset:180;opacity:.34}34%,55%{stroke-dashoffset:0;opacity:1}72%,100%{stroke-dashoffset:180;opacity:.34}}}
+
+@media(prefers-reduced-motion:reduce){
+  .orbit{animation:calmPulse 4s ease-in-out infinite alternate}
+  .intro .signal-art path{animation:calmPulse 4.5s ease-in-out infinite alternate;filter:drop-shadow(0 0 5px #22d3ee66)}
+  .verify .panel::before{animation:calmPulse 6s ease-in-out infinite alternate;transform:none;background-position:center}
+  .verify .panel::after{animation:calmPulse 3.8s ease-in-out infinite alternate;transform:none}
+}
+@keyframes calmPulse{from{opacity:.42}to{opacity:.88}}
