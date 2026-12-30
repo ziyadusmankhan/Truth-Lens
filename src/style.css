@@ -564,6 +564,23 @@ mark,
   white-space: pre-line;
   line-height: 26px;
 }
+.search-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.search-option input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--cyan);
+}
+.verify .passage, .response blockquote, .response .lead {
+  overflow-wrap: anywhere;
+}
 .source .passage {
   margin: 16px 0 20px;
 }
@@ -1101,4 +1118,3 @@ button.upload {
   textarea,input:not([type=checkbox]){cursor:text}
   button:disabled{cursor:not-allowed}
 }
-

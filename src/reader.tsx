@@ -14,6 +14,8 @@ export function stamp(date: string | null, t: T) {
   );
 }
 export function modeName(r: Report, t: T) {
+  if (r.mode === "link") return t("Link summary", "لنک کا خلاصہ");
+  if (r.mode === "answer") return t("General knowledge", "عمومی معلومات");
   return r.demo
     ? demoLabel
     : r.mode === "web"
@@ -34,21 +36,26 @@ export function Reader({
 }) {
   const summary = r.mode === "web" && !r.ai ? r.searchAnswer : undefined;
   const refs = summary?.refs ?? r.refs;
-  const label = summary
-    ? t("Search answer", "تلاش کا جواب")
-    : r.finding
-      ? t(
-          r.finding,
-          [
-            "درست",
-            "متضاد",
-            "گمراہ کن",
-            "مختلف شواہد",
-            "ناکافی شواہد",
-            "غیر واضح",
-          ][findings.indexOf(r.finding)],
-        )
-      : modeName(r, t);
+  const label =
+    r.mode === "link"
+      ? t("What this page contains", "اس صفحے پر کیا ہے")
+      : r.mode === "answer"
+        ? t("AI answer", "اے آئی کا جواب")
+        : summary
+          ? t("Search answer", "تلاش کا جواب")
+          : r.finding
+            ? t(
+                r.finding,
+                [
+                  "درست",
+                  "متضاد",
+                  "گمراہ کن",
+                  "مختلف شواہد",
+                  "ناکافی شواہد",
+                  "غیر واضح",
+                ][findings.indexOf(r.finding)],
+              )
+            : modeName(r, t);
   return (
     <main className="narrow report">
       <div className="meta">
@@ -82,6 +89,9 @@ export function Reader({
             )}
           </small>
         )}
+        {r.mode === "link" && r.sources[0]?.quote && (
+          <blockquote dir="auto">“{r.sources[0].quote}”</blockquote>
+        )}
         {r.ai && <small dir="auto">{t(...r.limits)}</small>}
         {r.flags?.map((flag) => (
           <p key={flag.label[0]}>
@@ -89,7 +99,7 @@ export function Reader({
           </p>
         ))}
         {r.error && <small role="status">{r.error}</small>}
-        <blockquote dir="auto">{r.claim}</blockquote>
+        {r.mode !== "link" && <blockquote dir="auto">{r.claim}</blockquote>}
       </section>
       <button className="primary" onClick={reset}>
         {t("New check", "نئی جانچ")}

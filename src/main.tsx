@@ -68,7 +68,7 @@ function App() {
     bump((v) => v + 1);
     open(0);
   }
-  const title = t("Verify before you believe", "???? ?? ???? ????? ????");
+  const title = t("Verify before you believe", "یقین سے پہلے تصدیق کریں");
   return (
     <>
       <div className="ambient-rails" aria-hidden="true">
@@ -101,8 +101,8 @@ function App() {
           </div>
           <nav>
             {[
-              t("Verify", "????"),
-              t("How it works", "????? ???"),
+              t("Verify", "جانچ"),
+              t("How it works", "طریقہ کار"),
             ].map((label, i) => (
               <button
                 aria-current={i === view ? "page" : undefined}
@@ -119,12 +119,12 @@ function App() {
             <button
               dir="ltr"
               onClick={() => setUr(!ur)}
-              aria-label={t("Switch to Urdu", "??????? ??? ??????")}
+              aria-label={t("Switch to Urdu", "انگریزی میں دیکھیں")}
             >
-              EN / ????
+              EN / اردو
             </button>
             <button
-              aria-label={t("Toggle theme", "??? ?????")}
+              aria-label={t("Toggle theme", "رنگ بدلیں")}
               onClick={() => theme(!light)}
             >
               {light ? <Moon /> : <Sun />}
@@ -135,8 +135,8 @@ function App() {
       {offline && (
         <div className="narrow offline" role="status">
           {t(
-            "Offline � No uploads or searches",
-            "?? ???? � ???? ??? ?? ??? ??? ???",
+            "Offline · No uploads or searches",
+            "آف لائن · تلاش اور اپ لوڈ بند ہیں",
           )}
         </div>
       )}
@@ -151,30 +151,35 @@ function App() {
       )}
       {view === 1 && (
         <main className="narrow">
-          <h1>{t("How it works", "????? ???")}</h1>
+          <h1>{t("How it works", "طریقہ کار")}</h1>
           <section className="panel guide stack">
-            <h2>{t("Check a claim", "??? ?? ????")}</h2>
+            <h2>{t("Check a claim", "خبر کی جانچ")}</h2>
             <p>
               {t(
-                "Enter a single factual question. Review the redacted text and confirm to use paid OpenAI web search. A cited summary can help you read the sources. A finding requires publisher passages.",
-                "???? ????? ??? ???? ?? ????? ???? ?? ???? ??? ??? ????? ????? ???? ??? ???? ?? ??? ???? ???",
+                "Ask a question or paste up to 2,000 characters. Review the redacted text before sending. General questions use one paid AI answer without web search unless you request sources. News, health topics and paragraphs use paid web search. TruthLens can compare publisher passages for a separate fee.",
+                "سوال یا ۲۰۰۰ حروف تک کا متن لکھیں۔ بھیجنے سے پہلے جائزہ لیں۔ عام سوال کا جواب ویب تلاش کے بغیر ملتا ہے، جب تک آپ ذرائع نہ مانگیں۔ خبروں، صحت اور پیراگراف کے لیے ویب تلاش ہوتی ہے۔ جواب، تلاش اور موازنے کی فیس لگتی ہے۔",
               )}
             </p>
-            <h2>{t("Check an image", "????? ?? ????")}</h2>
+            <h2>{t("Understand a link", "لنک کا خلاصہ")}</h2>
+            <p>{t(
+              "Paste one public HTTPS link in Text, with or without a question. Review the address before confirming the paid summary. If the page is private, blocked or behind a paywall, paste a public excerpt instead. A summary cannot tell you whether a link is safe.",
+              "متن میں ایک عوامی لنک اور اپنا سوال لکھیں۔ خلاصے کی فیس منظور کرنے سے پہلے لنک دیکھیں۔ صفحہ دستیاب نہ ہو تو اس کا عوامی متن دیں۔ خلاصہ لنک کی حفاظت کی ضمانت نہیں ہے۔",
+            )}</p>
+            <h2>{t("Check an image", "تصویر کی جانچ")}</h2>
             <p>
               {t(
                 "Selecting a file creates a local preview. Only the paid send button shares that preview with OpenAI. Editing and compression can look like AI generation. Check the original file and publisher before drawing conclusions.",
-                "???? ????? ?? ??? ???? ?????? ???? ??? ????? ?? ??? ?? ????? ????? ???? ??? ??? ???? ??? ???? ??? ?????",
+                "پہلے تصویر کا پیش منظر دکھایا جاتا ہے۔ اجازت کے بعد ہی تصویر بھیجی جاتی ہے۔ اصل فائل اور ناشر چیک کریں۔",
               )}
             </p>
             <p>
               {t(
                 "Checks are not saved on this device.",
-                "?? ???? ???? ????? ???? ?????",
+                "آن لائن جانچ محفوظ نہیں ہوتی۔",
               )}
             </p>
             <button className="primary" onClick={reset}>
-              {t("New check", "??? ????")}
+              {t("New check", "نئی جانچ")}
             </button>
           </section>
         </main>
@@ -183,7 +188,7 @@ function App() {
       <footer>
         <div className="wide">
           {import.meta.env.VITE_FOOTER !== "off" && (
-            <span>Hadaf College Timergara � CS Expo � 2 Jan 2027</span>
+            <span>Hadaf College Timergara · CS Expo · 2 Jan 2027</span>
           )}
           <button
             onClick={() => {
@@ -193,7 +198,7 @@ function App() {
             }}
           >
             <RotateCcw />
-            {t("Reset for next visitor", "???? ????? ?? ??? ??? ????")}
+            {t("Reset for next visitor", "اگلے مہمان کے لیے صاف کریں")}
           </button>
         </div>
       </footer>
@@ -209,4 +214,3 @@ if (
   navigator.serviceWorker
     .register("/sw.js")
     .catch(() => console.warn("Offline cache unavailable"));
-

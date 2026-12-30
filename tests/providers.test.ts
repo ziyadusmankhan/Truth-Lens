@@ -34,6 +34,7 @@ import {
   type Source,
 } from "../src/core";
 import { local } from "../src/rank";
+import { answerConsent, linkConsent } from "../src/textCheck";
 const signal = new AbortController().signal;
 function env(): Env {
   const db = new DatabaseSync(":memory:");
@@ -1210,6 +1211,356 @@ function structuredFixture(obj: unknown) {
     ],
   });
 }
+const generalBody = {
+  claim: "What is the capital of Pakistan?",
+  ai: true,
+  aiProvider: "openai",
+  answerConsent,
+};
+it("turns USA abbreviation into a direct expansion question without using search", async () => {
+  const answer = "USA stands for United States of America.";
+  const f = vi
+    .mocked(fetch)
+    .mockResolvedValueOnce(structuredFixture({ answer }));
+  const res = await postAI(paidEnv(), "check", {
+    ...generalBody,
+    claim: "USA abbreviation",
+  });
+  expect((await res.json()).report).toMatchObject({
+    mode: "answer",
+    claim: "USA abbreviation",
+    why: [answer, answer],
+  });
+  expect(f).toHaveBeenCalledTimes(1);
+  const request = JSON.parse(String(f.mock.calls[0][1]?.body));
+  expect(JSON.parse(request.input).question).toContain(
+    "What does USA stand for?",
+  );
+  expect(request.tools).toBeUndefined();
+});
+
+it("can read the requested newsrooms and regional outlets without accepting lookalikes", () => {
+  for (const name of [
+    "nytimes.com",
+    "www.nytimes.com",
+    "www.indiatimes.com",
+    "timesofindia.indiatimes.com",
+    "www.pakistantimes.com",
+    "www.aljazeera.com",
+    "apnews.com",
+    "www.abc.net.au",
+    "www.africanews.com",
+    "www.lanacion.com.ar",
+  ]) {
+    expect(safe("https://" + name + "/news/123")).toBeDefined();
+    expect(safe("https://" + name + ".example.org/news/123")).toBeUndefined();
+  }
+});
+
+it("can cite worldwide reporting without directly fetching unapproved sites", async () => {
+  const url = "https://regional.example.org/story";
+  const text = "A local publisher described the event in a bulletin.";
+  const f = vi
+    .mocked(fetch)
+    .mockResolvedValueOnce(await answerFixture(text, url));
+  const report = await check(
+    "Latest world news",
+    paidEnv(),
+    true,
+    signal,
+    () => {},
+  );
+  expect(report).toMatchObject({
+    searchAnswer: { text, refs: [1] },
+    sources: [{ url, kind: "Search snippet" }],
+    finding: "Insufficient evidence",
+  });
+  expect(f).toHaveBeenCalledTimes(1);
+  expect(
+    JSON.parse(String(f.mock.calls[0][1]?.body)).tools[0].filters,
+  ).toBeUndefined();
+});
+
+const linkBody = {
+  url: "https://www.pakistantimes.com/news/story/",
+  question: "What does this link contain?",
+  linkConsent,
+  ai: true,
+  aiProvider: "openai",
+};
+it("summarizes a known publication with a checked excerpt and no web search", async () => {
+  const summary = "This sample bulletin describes regional coverage.";
+  const f = vi
+    .mocked(fetch)
+    .mockResolvedValueOnce(whoFixture())
+    .mockResolvedValueOnce(structuredFixture({ summary, quote: excerpt }));
+  const res = await postAI(paidEnv(), "check", linkBody);
+  expect((await res.json()).report).toMatchObject({
+    mode: "link",
+    refs: [1],
+    sources: [{ url: linkBody.url, quote: excerpt }],
+    why: [summary, summary],
+  });
+  expect(f).toHaveBeenCalledTimes(2);
+  expect(String(f.mock.calls[0][0])).toBe(linkBody.url);
+  expect(f.mock.calls[0][1]?.redirect).toBe("error");
+  const request = JSON.parse(String(f.mock.calls[1][1]?.body));
+  expect(request.tools).toBeUndefined();
+  expect(JSON.parse(request.input)).toMatchObject({
+    question: linkBody.question,
+    text: excerpt,
+  });
+});
+
+it("rejects invalid link requests before any network access", async () => {
+  for (const change of [
+    { url: "https://127.0.0.1/private" },
+    { url: "https://example.org/?token=private" },
+    { question: "Contact test@example.org" },
+    { linkConsent: "other" },
+    { searchConsent: paidBody.searchConsent },
+    { ai: false },
+    { aiProvider: "gemini" },
+  ])
+    expect(
+      (await postAI(paidEnv(), "check", { ...linkBody, ...change })).ok,
+    ).toBe(false);
+  expect((await postAI(paidEnv({ EXPO: "on" }), "check", linkBody)).ok).toBe(
+    false,
+  );
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("does not summarize unreadable pages or publish invented excerpts", async () => {
+  const f = vi
+    .mocked(fetch)
+    .mockResolvedValueOnce(new Response(null, { status: 403 }))
+    .mockResolvedValueOnce(whoFixture())
+    .mockResolvedValueOnce(
+      structuredFixture({
+        summary: "Sample page",
+        quote: "This is an invented excerpt.",
+      }),
+    );
+  for (let i = 0; i < 2; i++)
+    expect(await (await postAI(paidEnv(), "check", linkBody)).json()).toEqual({
+      error: "article",
+    });
+  expect(f).toHaveBeenCalledTimes(3);
+});
+
+it("requires a completed open of the exact public URL plus its matching citation", async () => {
+  const url = "https://regional.example.org/article";
+  const other = "https://regional.example.org/other";
+  const summary = "This page explains how to use a public archive.";
+  const f = vi.mocked(fetch);
+  for (const [opened, cited] of [
+    [url, url],
+    [other, url],
+    [url, other],
+    ["", url],
+  ]) {
+    const fixture = await (await answerFixture(summary, cited)).json();
+    if (opened) fixture.output[0].action = { type: "open_page", url: opened };
+    f.mockResolvedValueOnce(Response.json(fixture));
+    const res = await postAI(paidEnv(), "check", {
+      ...linkBody,
+      url,
+      question: "",
+    });
+    if (opened === url && cited === url)
+      expect((await res.json()).report).toMatchObject({
+        mode: "link",
+        sources: [{ url }],
+        why: [summary, summary],
+      });
+    else expect(await res.json()).toEqual({ error: "article" });
+  }
+  expect(f).toHaveBeenCalledTimes(4);
+  for (const [target, init] of f.mock.calls) {
+    expect(target).toBe("https://api.openai.com/v1/responses");
+    expect(JSON.parse(String(init?.body))).toMatchObject({
+      max_tool_calls: 1,
+      tools: [{ filters: { allowed_domains: ["regional.example.org"] } }],
+    });
+  }
+});
+it("uses a single tool-free model request and only an AI reservation for general questions", async () => {
+  const e = paidEnv({ SEARCH_CAP: "1", AI_CAP: "1" });
+  const f = vi
+    .mocked(fetch)
+    .mockResolvedValueOnce(
+      structuredFixture({ answer: "A general knowledge answer." }),
+    );
+  const res = await postAI(e, "check", generalBody);
+  const { report } = await res.json();
+  expect(report).toMatchObject({
+    mode: "answer",
+    claim: generalBody.claim,
+    sources: [],
+    refs: [],
+    why: ["A general knowledge answer.", "A general knowledge answer."],
+  });
+  expect(report.finding).toBeUndefined();
+  expect(f).toHaveBeenCalledTimes(1);
+  const request = JSON.parse(String(f.mock.calls[0][1]?.body));
+  expect(request.tools).toBeUndefined();
+  expect(request.tool_choice).toBeUndefined();
+  expect(request.store).toBe(false);
+  expect(JSON.parse(request.input)).toEqual({ question: generalBody.claim });
+  await reserve(e, "web");
+  await expect(reserve(e, "ai")).rejects.toThrow("quota");
+});
+it("never upgrades general consent to search or accepts mixed consent, private text or disabled sessions", async () => {
+  for (const body of [
+    { ...generalBody, claim: "What is the latest COVID-19 news?" },
+    { ...generalBody, claim: "What is my email test@example.org?" },
+    { ...generalBody, searchConsent: paidBody.searchConsent },
+    { ...generalBody, answerConsent: "invalid" },
+    { ...generalBody, ai: false },
+    { ...generalBody, aiProvider: "gemini" },
+    { ...paidBody, claim: "x".repeat(2001) },
+  ])
+    expect((await postAI(paidEnv(), "check", body)).ok).toBe(false);
+  expect((await postAI(paidEnv({ EXPO: "on" }), "check", generalBody)).ok).toBe(
+    false,
+  );
+  expect(fetch).not.toHaveBeenCalled();
+});
+it("does not retry a malformed general answer using search", async () => {
+  const f = vi
+    .mocked(fetch)
+    .mockResolvedValueOnce(
+      structuredFixture({ answer: "See https://example.org" }),
+    );
+  expect(await (await postAI(paidEnv(), "check", generalBody)).json()).toEqual({
+    error: "openaiFormat",
+  });
+  expect(f).toHaveBeenCalledTimes(1);
+});
+
+const whoURL =
+  "https://www.who.int/news-room/fact-sheets/detail/coronavirus-disease-(covid-19)";
+const excerpt =
+  "The fictional COVID-19 bulletin covers two regions in this exercise.";
+function whoFixture() {
+  return new Response(
+    "<main><h1>Sample bulletin</h1><ul><li>" + excerpt + "</li></ul></main>",
+    {
+      headers: { "Content-Type": "text/html" },
+    },
+  );
+}
+it("checks all four lines together and accepts a matching WHO passage as primary evidence", async () => {
+  const paragraph = redact(
+    [
+      excerpt,
+      "One region is listed in the first table and the other is in the second.",
+      "The figures are provisional.",
+      "A date for revision has not been set.",
+    ].join("\n"),
+  );
+  const f = vi
+    .mocked(fetch)
+    .mockResolvedValueOnce(searchFixture(whoURL))
+    .mockResolvedValueOnce(whoFixture())
+    .mockResolvedValueOnce(
+      structuredFixture({
+        ...output,
+        claim: undefined,
+        finding: "Supported",
+        explanation: "Everything was confirmed.",
+        evidence: [{ point: 1, id: 1, quote: excerpt }],
+      }),
+    );
+  const res = await postAI(paidEnv(), "check", {
+    ...paidBody,
+    claim: paragraph,
+  });
+  const report = JSON.parse(
+    (await res.text()).trim().split("\n").at(-1)!,
+  ).report;
+  expect(report).toMatchObject({
+    claim: paragraph,
+    finding: "Insufficient evidence",
+    ai: true,
+    refs: [1],
+    sources: [{ url: whoURL, kind: "Primary document", quote: excerpt }],
+  });
+  expect(report.why[0]).toContain("only part");
+  expect(f).toHaveBeenCalledTimes(3);
+  const search = JSON.parse(String(f.mock.calls[0][1]?.body));
+  expect(search.tools[0].filters).toBeUndefined();
+  expect(search.instructions).toContain("prioritize WHO, CDC");
+  for (const site of ["www.who.int", "www.cdc.gov", "www.nih.gov"])
+    expect(safe("https://" + site + "/health")).toBeDefined();
+  expect(JSON.parse(search.input).claim).toBe(paragraph);
+  const compare = JSON.parse(String(f.mock.calls[2][1]?.body));
+  expect(JSON.parse(compare.input).claim).toBe(paragraph);
+  // The second line makes two assertions joined by "and".
+  expect(JSON.parse(compare.input).points).toEqual([
+    excerpt,
+    "One region is listed in the first table",
+    "the other is in the second.",
+    "The figures are provisional.",
+    "A date for revision has not been set.",
+  ]);
+  expect(compare.instructions).toContain("full paragraph");
+  expect(safe("https://www.who.int.example.org/news")).toBeUndefined();
+});
+it("allows a fully covered paragraph and rejects invented point numbers and quotes", async () => {
+  const second = "The sample bulletin contains two tables for the exercise.";
+  const paragraph = {
+    ...base,
+    claim: excerpt + " " + second,
+    sources: [{ ...doc, text: excerpt + " " + second }],
+  };
+  const reply = {
+    ...output,
+    claim: undefined,
+    finding: "Supported",
+    explanation: "Both details appear in the sample bulletin.",
+    evidence: [
+      { point: 1, id: 1, quote: excerpt },
+      { point: 2, id: 1, quote: second },
+    ],
+  };
+  const f = vi.mocked(fetch);
+  f.mockResolvedValueOnce(structuredFixture(reply));
+  const report = await analysis(paidEnv(), signal).analyze(paragraph);
+  expect(report.finding).toBe("Supported");
+  expect(report.claim).toBe(paragraph.claim);
+  for (const bad of [
+    { point: 3 },
+    { quote: "The sample bulletin contains ten tables." },
+  ]) {
+    f.mockResolvedValueOnce(
+      structuredFixture({
+        ...reply,
+        evidence: [reply.evidence[0], { ...reply.evidence[1], ...bad }],
+      }),
+    );
+    await expect(
+      analysis(paidEnv(), signal).analyze(paragraph),
+    ).rejects.toThrow("invalid");
+  }
+});
+it("returns an attributed COVID news summary without paying to grade a topic", async () => {
+  const sentence = "A sample bulletin dated 1 May describes two regions.";
+  const f = vi
+    .mocked(fetch)
+    .mockResolvedValueOnce(await answerFixture(sentence, whoURL))
+    .mockResolvedValueOnce(whoFixture());
+  const res = await postAI(paidEnv(), "check", {
+    ...paidBody,
+    claim: "News about COVID-19",
+  });
+  const report = JSON.parse(
+    (await res.text()).trim().split("\n").at(-1)!,
+  ).report;
+  expect(report.searchAnswer).toEqual({ text: sentence, refs: [1] });
+  expect(f).toHaveBeenCalledTimes(2);
+});
 it("requires OpenAI-specific search consent, valid limits and explicit billing approval", async () => {
   expect(status(paidEnv())).toMatchObject({
     openaiSearch: true,
@@ -1658,7 +2009,7 @@ it("uses one server-side vision request per consent and rejects unexpected label
   const e = paidEnv({ AI_CAP: "2" });
   const expected = {
     impression: "uncertain",
-    aiEstimate:50,
+    aiEstimate: 50,
     explanation: "Compression obscures the edges.",
   };
   const f = vi

@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  BookOpen,
+  Link2,
   Globe2,
   Image as ImageIcon,
   TextAlignStart,
   ShieldCheck,
 } from "lucide-react";
-import {
-  openaiConsent,
-  redact,
-  splitClaims,
-  uncheckable,
-  needsContext,
-  type Report,
-  type T,
-} from "./core";
+import { openaiConsent, redact, type Report, type T } from "./core";
 import { ImageVerification } from "./screenshot";
+import {
+  answerConsent,
+  linkConsent,
+  pastedPage,
+  textLimit,
+  textProblem,
+  textRoute,
+} from "./textCheck";
 
 export type Caps = { openaiSearch: boolean };
 
@@ -32,14 +34,29 @@ export function Editor({
 }) {
   const [image, setImage] = useState(false),
     [text, setText] = useState(""),
+    [withSources, setWithSources] = useState(false),
     [review, setReview] = useState(false),
     [busy, setBusy] = useState(false),
     [error, fail] = useState("");
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   const available = caps.openaiSearch && !offline;
-  const claim = redact(text);
+  const tooLong = text.length > textLimit;
+  const page = tooLong ? undefined : pastedPage(text);
+  const link = page?.url ? page : undefined;
+  const claim = tooLong ? "" : link ? link.question : redact(text);
+  const general = !page && !!claim && textRoute(claim) === "answer";
+  const direct = general && !withSources;
   const messages: Record<string, string> = {
+    multiple: t("Paste one link at a time.", "ایک وقت میں ایک لنک درج کریں۔"),
+    url: t(
+      "Use a public HTTPS link without sign-in details or private parameters. You can also paste the page text.",
+      "عوامی ایچ ٹی ٹی پی ایس لنک دیں یا صفحے کا متن چسپاں کریں۔",
+    ),
+    article: t(
+      "TruthLens couldn’t read that exact page. It may require a login, block access or redirect. Paste the page text instead.",
+      "یہ صفحہ نہیں پڑھا جا سکا۔ اس کا متن یہاں چسپاں کریں۔",
+    ),
     openaiFormat: t(
       "TruthLens couldn't read OpenAI’s response.",
       "اوپن اے آئی کا جواب پڑھا نہیں جا سکا۔",
@@ -125,19 +142,21 @@ export function Editor({
     setBusy(false);
   }
   function start() {
-    if (
-      !claim ||
-      splitClaims(claim).length !== 1 ||
-      uncheckable(claim, true) ||
-      claim.length > 2000 ||
-      redact(claim) !== claim
-    ) {
+    if (page?.error) {
+      fail(message(page.error));
+      return;
+    }
+    const problem = link ? undefined : textProblem(claim);
+    if (problem === "input") {
       fail(
-        t("Enter one factual question or claim.", "ایک سوال یا دعویٰ لکھیں۔"),
+        t(
+          "Enter a topic, question or paragraph.",
+          "موضوع، سوال یا پیراگراف لکھیں۔",
+        ),
       );
       return;
     }
-    if (needsContext(claim)) {
+    if (problem === "context") {
       fail(t("Add the exact date and place.", "تاریخ اور جگہ درج کریں۔"));
       return;
     }
@@ -156,8 +175,14 @@ export function Editor({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          claim,
-          searchConsent: openaiConsent,
+          ...(link
+            ? { linkConsent, url: link.url, question: link.question }
+            : {
+                claim,
+                ...(direct
+                  ? { answerConsent }
+                  : { searchConsent: openaiConsent }),
+              }),
           ai: true,
           aiProvider: "openai",
         }),
@@ -166,7 +191,11 @@ export function Editor({
       const lines = (await res.text()).trim().split("\n");
       if (control.signal.aborted) return;
       const result = JSON.parse(lines.at(-1)!);
-      if (!res.ok || result.error || result.report?.mode !== "web")
+      if (
+        !res.ok ||
+        result.error ||
+        result.report?.mode !== (link ? "link" : direct ? "answer" : "web")
+      )
         throw Error(result.error || "invalid");
       show(result.report);
     } catch (err) {
@@ -184,7 +213,7 @@ export function Editor({
       <div className="intro">
         <h1>
           {review
-            ? t("Confirm your claim", "تصدیق کریں")
+            ? t("Review your check", "جائزہ لیں")
             : t("What would you like to check?", "آپ کیا جانچنا چاہتے ہیں؟")}
         </h1>
         <svg
@@ -235,19 +264,53 @@ export function Editor({
             {review ? (
               <>
                 <small>
-                  {t(
-                    "Review what OpenAI will receive",
-                    "بھیجے جانے والے متن کا جائزہ لیں",
-                  )}
+                  {link
+                    ? t(
+                        "Review the public page and your question",
+                        "صفحے کے لنک اور سوال کا جائزہ لیں",
+                      )
+                    : t(
+                        "Review what OpenAI will receive",
+                        "بھیجے جانے والے متن کا جائزہ لیں",
+                      )}
                 </small>
                 <p className="passage" dir="auto">
+                  {link && <bdi dir="ltr">{link.url}</bdi>}
+                  {link && claim && <br />}
                   {claim}
                 </p>
-                <small>
-                  {t(
-                    "Remove personal details before sending. OpenAI may run multiple paid searches. TruthLens may read publisher pages and send redacted passages to OpenAI for a paid comparison.",
-                    "ذاتی معلومات ہٹا دیں۔ اوپن اے آئی کی تلاش اور موازنے کی فیس لگتی ہے۔ منتخب مضامین کے اقتباسات بھی بھیجے جا سکتے ہیں۔",
-                  )}
+                {general && (
+                  <label className="search-option">
+                    <input
+                      type="checkbox"
+                      checked={withSources}
+                      disabled={busy}
+                      onChange={(e) => {
+                        setWithSources(e.target.checked);
+                        fail("");
+                      }}
+                    />
+                    {t(
+                      "Search the web for sources",
+                      "ذرائع کے لیے ویب پر تلاش کریں",
+                    )}
+                  </label>
+                )}
+                <small aria-live="polite">
+                  {link
+                    ? t(
+                        "TruthLens or OpenAI will open this public page. OpenAI will receive your question and the URL or page text for a paid summary. Keep private links out.",
+                        "ٹریوتھ لینس یا اوپن اے آئی یہ صفحہ کھولے گا۔ فیس کے ساتھ خلاصے کے لیے سوال اور لنک یا متن اوپن اے آئی کو بھیجا جائے گا۔ نجی لنک نہ دیں۔",
+                      )
+                    : direct
+                      ? t(
+                          "OpenAI will answer from general knowledge. One paid AI request, no web search. Remove personal details before sending.",
+                          "اوپن اے آئی عمومی معلومات سے جواب دے گا۔ ایک جواب کی فیس لگے گی۔ ویب تلاش نہیں ہوگی۔ ذاتی معلومات ہٹا دیں۔",
+                        )
+                      : t(
+                          "Remove personal details before sending. OpenAI may run multiple paid searches. TruthLens may read publisher pages and send redacted passages to OpenAI for a paid comparison.",
+                          "ذاتی معلومات ہٹا دیں۔ اوپن اے آئی کی تلاش اور موازنے کی فیس لگتی ہے۔ منتخب مضامین کے اقتباسات بھی بھیجے جا سکتے ہیں۔",
+                        )}
                 </small>
               </>
             ) : (
@@ -255,24 +318,52 @@ export function Editor({
                 <textarea
                   aria-label={t("Question or claim", "سوال یا دعویٰ")}
                   dir="auto"
-                  maxLength={2000}
                   value={text}
                   placeholder={t(
-                    "Ask a factual question or paste a news claim…",
-                    "سوال یا خبر درج کریں…",
+                    "Ask a question, check news or paste a paragraph or link…",
+                    "سوال، خبر، پیراگراف یا لنک درج کریں…",
                   )}
                   onChange={(e) => {
                     setText(e.target.value);
+                    setWithSources(false);
                     fail("");
                   }}
                 />
                 <div className="count">
                   <span className="provider">
-                    <Globe2 size={16} />
-                    OpenAI web search
+                    {page ? (
+                      <Link2 size={16} />
+                    ) : general ? (
+                      <BookOpen size={16} />
+                    ) : (
+                      <Globe2 size={16} />
+                    )}
+                    {page
+                      ? t("Link summary", "لنک کا خلاصہ")
+                      : !claim
+                        ? t(
+                            "Automatic search selection",
+                            "تلاش کا خودکار انتخاب",
+                          )
+                        : general
+                          ? t(
+                              "General knowledge · No web search",
+                              "عمومی معلومات · ویب تلاش کے بغیر",
+                            )
+                          : t("OpenAI web search", "ویب پر تلاش")}
                   </span>
-                  <span>{text.length} / 2000</span>
+                  <span dir="ltr">
+                    {text.length} / {textLimit}
+                  </span>
                 </div>
+                {tooLong && (
+                  <p role="alert">
+                    {t(
+                      `Remove ${text.length - textLimit} characters to fit the 2,000-character limit.`,
+                      `متن کو ۲۰۰۰ حروف تک محدود کرنے کے لیے ${text.length - textLimit} حروف کم کریں۔`,
+                    )}
+                  </p>
+                )}
               </>
             )}
             {error && <p role="alert">{error}</p>}
@@ -295,17 +386,30 @@ export function Editor({
               )}
               <button
                 className="primary"
-                disabled={!claim || busy || (review && !available)}
+                disabled={(!claim && !page) || busy || (review && !available)}
                 onClick={review ? send : start}
               >
                 {busy
-                  ? t("Checking sources…", "تلاش جاری ہے…")
+                  ? link
+                    ? t("Reading page…", "صفحہ پڑھ رہے ہیں…")
+                    : direct
+                      ? t("Preparing answer…", "جواب تیار ہو رہا ہے…")
+                      : t("Checking sources…", "تلاش جاری ہے…")
                   : review
-                    ? t(
-                        "Confirm paid search and comparison",
-                        "تلاش اور موازنے کی اجازت دیں",
-                      )
-                    : t("Review claim", "جائزہ لیں")}
+                    ? link
+                      ? t(
+                          "Confirm paid link summary",
+                          "لنک کے خلاصے کی فیس منظور کریں",
+                        )
+                      : direct
+                        ? t("Confirm paid AI answer", "جواب کی فیس منظور کریں")
+                        : t(
+                            "Confirm paid search and comparison",
+                            "تلاش اور موازنے کی اجازت دیں",
+                          )
+                    : page
+                      ? t("Review link", "لنک کا جائزہ لیں")
+                      : t("Review claim", "جائزہ لیں")}
                 <ArrowRight />
               </button>
             </div>

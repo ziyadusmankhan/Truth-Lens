@@ -31,7 +31,7 @@ export const imageConsent = "openai-image-v1";
 export type Report = {
   time: string;
   claim: string;
-  mode: "quick" | "local" | "web" | "demo";
+  mode: "quick" | "local" | "web" | "demo" | "answer" | "link";
   demo?: boolean;
   finding?: Finding;
   why: Pair;

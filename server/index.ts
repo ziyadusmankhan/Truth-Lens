@@ -3,6 +3,13 @@ import { stream } from "hono/streaming";
 import { z } from "zod";
 import { groundConsent } from "../src/grounding.ts";
 import {
+  answerConsent,
+  linkConsent,
+  textLimit,
+  textProblem,
+  textRoute,
+} from "../src/textCheck.ts";
+import {
   redact,
   openaiConsent,
   imageConsent,
@@ -75,9 +82,43 @@ app.post("/api/:action", async (c) => {
       const { url } = z.strictObject({ url: z.string().max(1024) }).parse(body);
       return c.json(await retrieve(url, signal));
     }
+    if (action === "check" && body?.linkConsent !== undefined) {
+      const { url, question } = z
+        .strictObject({
+          linkConsent: z.literal(linkConsent),
+          url: z.string().min(1).max(1024),
+          question: z.string().max(textLimit),
+          ai: z.literal(true),
+          aiProvider: z.literal("openai"),
+        })
+        .parse(body);
+      return c.json({
+        report: await new OpenAIAnalysis(c.env, signal).summarize(
+          url,
+          question,
+        ),
+      });
+    }
+    if (action === "check" && body?.answerConsent !== undefined) {
+      const { claim } = z
+        .strictObject({
+          claim: z.string().trim().min(3).max(textLimit),
+          ai: z.literal(true),
+          aiProvider: z.literal("openai"),
+          answerConsent: z.literal(answerConsent),
+        })
+        .parse(body);
+      if (!status(c.env).openaiSearch)
+        return c.json({ error: "disabled" }, 403);
+      if (textProblem(claim) || textRoute(claim) !== "answer")
+        return c.json({ error: "input" }, 400);
+      return c.json({
+        report: await new OpenAIAnalysis(c.env, signal).answer(claim),
+      });
+    }
     const { claim, ai, aiProvider, searchConsent } = z
       .strictObject({
-        claim: z.string().trim().min(3).max(2000),
+        claim: z.string().trim().min(3).max(textLimit),
         ai: z.boolean(),
         searchConsent: z.enum([newsConsent, openaiConsent]).optional(),
         aiProvider: z.enum(["openai", "gemini"]).optional(),
@@ -97,10 +138,7 @@ app.post("/api/:action", async (c) => {
     if (
       searchConsent !== expected ||
       (news && action !== "check") ||
-      (expected &&
-        (action !== "check" ||
-          splitClaims(claim).length !== 1 ||
-          needsContext(claim)))
+      (news && (splitClaims(claim).length !== 1 || needsContext(claim)))
     )
       return c.json({ error: "disabled" }, 403);
     // Consent identifies the recipient the user saw. Only the Worker selects it.

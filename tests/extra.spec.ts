@@ -14,6 +14,7 @@ test("image preview, explicit consent, no original file, mobile layout and remov
     return r.fulfill({
       json: {
         impression: "uncertain",
+        aiEstimate: 50,
         explanation: "A flat colour is inconclusive.",
       },
     });
