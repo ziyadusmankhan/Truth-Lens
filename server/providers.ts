@@ -1168,8 +1168,10 @@ const visual = z.strictObject({
   explanation: z.string(),
 });
 
-// Accept the bounded baseline JPEG produced by canvas, never remote URLs or original files.
-function checkPreview(data: string) {
+// Canvas encoders differ in their JPEG markers. Keep the image data, dropping
+// optional application metadata (including EXIF) and comments before upload.
+function cleanPreview(data: string): string {
+  const prefix = "data:image/jpeg;base64,";
   if (
     data.length > 2000000 ||
     !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(data)
@@ -1177,7 +1179,7 @@ function checkPreview(data: string) {
     throw Error("input");
   let bytes: string;
   try {
-    bytes = atob(data.slice(23));
+    bytes = atob(data.slice(prefix.length));
   } catch {
     throw Error("input");
   }
@@ -1185,23 +1187,55 @@ function checkPreview(data: string) {
     bytes.charCodeAt(i) * 256 + bytes.charCodeAt(i + 1);
   if (word(0) !== 0xffd8 || word(bytes.length - 2) !== 0xffd9)
     throw Error("input");
+  const parts = [bytes.slice(0, 2)];
   let frame = false;
-  for (let i = 2; i + 4 < bytes.length;) {
-    const tag = word(i),
-      size = word(i + 2);
-    if (size < 2 || i + 2 + size > bytes.length - 2) break;
-    if (tag === 0xffc0) {
+  let scanned = false;
+  let i = 2;
+  while (i < bytes.length - 2) {
+    // Repeated FF bytes can pad a marker.
+    while (bytes.charCodeAt(i) === 0xff && bytes.charCodeAt(i + 1) === 0xff) i++;
+    const tag = word(i);
+    const size = word(i + 2);
+    const end = i + 2 + size;
+    if (size < 2 || end > bytes.length - 2) break;
+    if ((tag >= 0xffe0 && tag <= 0xffef) || tag === 0xfffe) {
+      i = end;
+      continue;
+    }
+    if (tag === 0xffc0 || tag === 0xffc2) {
+      // Baseline and progressive frames share the same dimension fields.
       const w = word(i + 7),
         h = word(i + 5);
-      if (frame || size < 11 || Math.min(w, h) < 1 || Math.max(w, h) > 1536)
+      if (
+        frame ||
+        size < 11 ||
+        size !== 8 + 3 * bytes.charCodeAt(i + 9) ||
+        Math.min(w, h) < 1 ||
+        Math.max(w, h) > 1536
+      )
         break;
       frame = true;
     } else if (tag === 0xffda) {
-      if (frame && size >= 8 && i + size + 4 < bytes.length) return;
-      break;
-    } else if (![0xffe0, 0xffe2, 0xffdb, 0xffc4, 0xffdd].includes(tag)) break;
-    i += 2 + size;
+      if (!frame || size < 8 || size !== 6 + 2 * bytes.charCodeAt(i + 4)) break;
+      // Skip stuffed bytes and restart markers within each compressed scan.
+      // Progressive JPEGs can have more tables and scans before the end.
+      let next = bytes.indexOf("\xff", end);
+      while (next >= 0) {
+        const code = bytes.charCodeAt(next + 1);
+        if (code !== 0 && (code < 0xd0 || code > 0xd7)) break;
+        next = bytes.indexOf("\xff", next + 2);
+      }
+      if (next <= end) break;
+      parts.push(bytes.slice(i, next));
+      scanned = true;
+      i = next;
+      continue;
+    } else if (![0xffdb, 0xffc4, 0xffdd].includes(tag)) break;
+    parts.push(bytes.slice(i, end));
+    i = end;
   }
+  if (scanned && i === bytes.length - 2)
+    return prefix + btoa(parts.join("") + "\xff\xd9");
   throw Error("input");
 }
 
@@ -1299,7 +1333,7 @@ export class OpenAIAnalysis extends Analysis {
   }
   async inspect(image: string, language: "en" | "ur") {
     if (!status(this.e).openaiSearch) throw Error("disabled");
-    checkPreview(image);
+    const preview = cleanPreview(image);
     const result = visual.parse(
       await this.respond(
         visual,
@@ -1307,7 +1341,7 @@ export class OpenAIAnalysis extends Analysis {
           {
             role: "user",
             content: [
-              { type: "input_image", image_url: image, detail: "high" },
+              { type: "input_image", image_url: preview, detail: "high" },
             ],
           },
         ],

@@ -1989,6 +1989,59 @@ const visualRequest = {
   consent: "openai-image-v1",
   language: "en",
 };
+const jpegPrefix = "data:image/jpeg;base64,";
+const jpegBytes = atob(jpegPreview.slice(jpegPrefix.length));
+const withHeader = (header: string, bytes = jpegBytes) =>
+  jpegPrefix + btoa(bytes.slice(0, 2) + header + bytes.slice(2));
+const exif = "\xff\xe1\x00\x0fExif\0\0private";
+
+it("removes optional JPEG metadata and accepts marker padding before vision", async () => {
+  const expected = {
+    impression: "uncertain",
+    aiEstimate: 50,
+    explanation: "Compression obscures the edges.",
+  };
+  const f = vi.mocked(fetch).mockResolvedValueOnce(structuredFixture(expected));
+  const image = withHeader(exif + "\xff\xfe\x00\x05abc\xff");
+  const response = await postAI(paidEnv(), "image", { ...visualRequest, image });
+  expect(await response.json()).toEqual(expected);
+  expect(f).toHaveBeenCalledTimes(1);
+  const body = JSON.parse(String(f.mock.calls[0][1]?.body));
+  expect(body.input[0].content[0].image_url).toBe(jpegPreview);
+});
+
+it("keeps progressive scans and removes metadata between them", async () => {
+  const frame = jpegBytes.slice(0, 15).replace("\xff\xc0", "\xff\xc2");
+  const dc = jpegBytes.slice(15, -2).replace("\x3f", "\x00");
+  const ac = "\xff\xda\x00\x08\x01\x01\x00\x01\x3f\x00\xff\x00\x01";
+  const image = jpegPrefix + btoa(frame + dc + exif + ac + "\xff\xd9");
+  const f = vi.mocked(fetch).mockResolvedValueOnce(
+    structuredFixture({
+      impression: "uncertain",
+      aiEstimate: 50,
+      explanation: "Compression obscures the edges.",
+    }),
+  );
+  const res = await postAI(paidEnv(), "image", { ...visualRequest, image });
+  expect(res.ok).toBe(true);
+  const body = JSON.parse(String(f.mock.calls[0][1]?.body));
+  expect(body.input[0].content[0].image_url).toBe(
+    jpegPrefix + btoa(frame + dc + ac + "\xff\xd9"),
+  );
+});
+
+it("rejects corrupt metadata, oversized frames and truncated scans before vision", async () => {
+  for (const image of [
+    withHeader("\xff\xe1\xff\xff"),
+    withHeader(exif, jpegBytes.replace("\x00\x10", "\x06\x01")),
+    withHeader(exif, jpegBytes.slice(0, -3) + "\xff\xd9"),
+  ]) {
+    const res = await postAI(paidEnv(), "image", { ...visualRequest, image });
+    expect(await res.json()).toEqual({ error: "input" });
+  }
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 it("requires image-specific consent and a bounded local JPEG in the enabled OpenAI session", async () => {
   for (const body of [
     { ...visualRequest, consent: undefined },

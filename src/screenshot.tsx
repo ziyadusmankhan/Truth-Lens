@@ -110,17 +110,37 @@ export function ImageVerification({
           language: t("en", "ur"),
         }),
       });
+      if (res.status === 413) throw Error("size");
       const data = await res.json();
+      if (!res.ok) throw Error(data.error || "invalid");
       if (
-        !res.ok ||
+        !data ||
         !Object.hasOwn(labels, data.impression) ||
-        typeof data.explanation !== "string"||!Number.isInteger(data.aiEstimate)||data.aiEstimate<0||data.aiEstimate>100
+        typeof data.explanation !== "string" ||
+        !Number.isInteger(data.aiEstimate) ||
+        data.aiEstimate < 0 ||
+        data.aiEstimate > 100
       )
-        throw Error(data.error || "invalid");
+        throw Error("openaiFormat");
       if (!ctrl.signal.aborted) setResult(data);
     } catch (err) {
-      if (!ctrl.signal.aborted)
-        fail(message(err instanceof Error ? err.message : ""));
+      if (ctrl.signal.aborted) return;
+      const code = err instanceof Error ? err.message : "";
+      if (code === "input" || code === "invalid")
+        fail(
+          t(
+            "TruthLens couldn’t read this image preview. Try exporting the image as PNG or JPEG and selecting it again.",
+            "تصویر کا پیش منظر پڑھا نہیں جا سکا۔ تصویر کو پی این جی یا جے پی ای جی کے طور پر محفوظ کر کے دوبارہ منتخب کریں۔",
+          ),
+        );
+      else if (code === "size")
+        fail(
+          t(
+            "The image preview is too large. Try a smaller image.",
+            "تصویر کا پیش منظر بہت بڑا ہے۔ چھوٹی تصویر منتخب کریں۔",
+          ),
+        );
+      else fail(message(code));
     } finally {
       if (request.current === ctrl) {
         request.current = null;
