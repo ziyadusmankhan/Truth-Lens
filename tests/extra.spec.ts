@@ -63,3 +63,35 @@ test("image preview, explicit consent, no original file, mobile layout and remov
   await page.getByText("Remove image").click();
   await expect(img).toHaveCount(0);
 });
+
+test("image rejections show image guidance and preserve the preview", async ({
+  page,
+}) => {
+  test.skip(!process.env.PERSONAL_TEST, "Requires the mock-enabled build");
+  await page.route("**/api/status", (route) =>
+    route.fulfill({
+      json: { web: true, ai: true, aiProvider: "openai", openaiSearch: true },
+    }),
+  );
+  await page.route("**/api/image", (route) =>
+    route.fulfill({ status: 400, json: { error: "input" } }),
+  );
+  await page.goto("/");
+  await page.getByText("Image verification").click();
+  const png = await page.evaluate(() =>
+    document.createElement("canvas").toDataURL().split(",")[1],
+  );
+  await page.locator("input[type=file]").setInputFiles({
+    name: "test.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(png, "base64"),
+  });
+  const send = page.getByRole("button", { name: /Send to OpenAI/ });
+  await send.click();
+  await expect(page.getByRole("alert")).toContainText("read this image preview");
+  await expect(page.getByRole("alert")).not.toContainText("Check the text");
+  await expect(page.getByAltText("Image to check")).toBeVisible();
+  await page.route("**/api/image", (route) => route.fulfill({ status: 413 }));
+  await send.click();
+  await expect(page.getByRole("alert")).toContainText("preview is too large");
+});
